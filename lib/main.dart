@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart'; // Windows桌面端sqflite支持
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -18,6 +18,11 @@ import 'package:path_provider/path_provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Windows桌面端：初始化sqflite的FFI实现（否则openDatabase会失败）
+  if (Platform.isWindows || Platform.isLinux) {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  }
   // 步骤一：读在 initState 异步完成（首次 null 给默认值 false=浅色）
   final prefs = await SharedPreferences.getInstance();
   final dark = prefs.getBool('darkMode') ?? false;
@@ -100,8 +105,10 @@ class NotesDB {
 
   static Future<Database> instance() async {
     if (_db != null) return _db!;
+    // Windows FFI 下 getDatabasesPath() 不可用，改用应用文档目录
+    final dir = await getApplicationDocumentsDirectory();
     _db = await openDatabase(
-      p.join(await getDatabasesPath(), 'notes.db'),
+      p.join(dir.path, 'notes.db'),
       version: 2, // 独立研究：升到 2，新增 color 列
       onCreate: (db, v) async {
         // 新库直接建最新表（含 color 列）
