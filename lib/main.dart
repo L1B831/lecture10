@@ -252,7 +252,17 @@ class _NotesHomePageState extends State<NotesHomePage> {
           ),
           Expanded(
             child: _notes.isEmpty
-                ? const Center(child: Text('暂无备忘录，点右下新增'))
+                // 自主实践：空结果友好提示
+                ? Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.inbox, size: 64, color: Colors.grey[400]),
+                        const SizedBox(height: 12),
+                        Text(_kw.isEmpty ? '暂无备忘录，点右下新增' : '未找到「$_kw」相关备忘录'),
+                      ],
+                    ),
+                  )
                 : ListView.builder(
                     itemCount: _notes.length,
                     itemBuilder: (context, i) {
